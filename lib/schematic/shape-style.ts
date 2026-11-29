@@ -15,18 +15,28 @@ export function readStrokeStyle({
   startIndex: number
   fallbackColor: string
 }): EasyEdaStrokeStyle {
-  for (let index = startIndex; index < shape.fields.length; index += 1) {
-    const field = shape.fields[index]
-    if (!field?.startsWith("#") && !field?.startsWith("rgb")) continue
-    const widthField = Number(shape.fields[index + 1])
+  const strokeIndex =
+    (shape.token === "A" || shape.token === "PI") && startIndex === 1
+      ? 2
+      : startIndex
+  const strokeField = shape.fields[strokeIndex]?.trim()
+  if (strokeField === "none" || strokeField === "transparent") {
     return {
-      color: field,
-      width: convertEasyEdaLength(Number.isFinite(widthField) ? widthField : 1),
+      color: "transparent",
+      width: 0,
     }
   }
+  const color =
+    strokeField?.startsWith("#") || strokeField?.startsWith("rgb")
+      ? strokeField
+      : fallbackColor
+  const trimmedWidth = shape.fields[strokeIndex + 1]?.trim()
+  const parsedWidth = trimmedWidth ? Number(trimmedWidth) : Number.NaN
   return {
-    color: fallbackColor,
-    width: convertEasyEdaLength(1),
+    color,
+    width: convertEasyEdaLength(
+      Number.isFinite(parsedWidth) && parsedWidth >= 0 ? parsedWidth : 1,
+    ),
   }
 }
 
